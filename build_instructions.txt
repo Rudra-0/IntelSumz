@@ -7,6 +7,14 @@ This application creates a standalone EXE file that can summarize
 PDF military intelligence reports (100-1000 pages) using either
 offline or online AI models.
 
+FEATURES:
+- Offline AI mode (no internet required)
+- Online AI mode (OpenAI - better quality)
+- Three detail levels: High, Medium, Low
+- Export to PDF or TXT format
+- Handles 100-2000 page documents
+- Maximum file size: 500MB
+
 ====================================================================
 HOW TO BUILD THE EXE FILE:
 ====================================================================
@@ -23,7 +31,7 @@ OPTION 2 - Manual Build:
 -------------------------
 Run the following command:
 
-    pyinstaller main.py --name=PDF_Summarizer --onefile --windowed --hidden-import=nltk --hidden-import=sumy --hidden-import=pypdf --hidden-import=openai --collect-data=nltk --collect-data=sumy --noconfirm --clean
+    pyinstaller main.py --name=PDF_Summarizer --onefile --windowed --hidden-import=nltk --hidden-import=sumy --hidden-import=pypdf --hidden-import=openai --hidden-import=reportlab --collect-data=nltk --collect-data=sumy --collect-data=reportlab --noconfirm --clean
 
 
 ====================================================================
