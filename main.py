@@ -4,6 +4,7 @@ import os
 import threading
 from pdf_processor import PDFProcessor
 from summarizer import Summarizer
+from exporter import SummaryExporter
 from datetime import datetime
 
 class PDFSummarizerApp:
@@ -15,6 +16,7 @@ class PDFSummarizerApp:
         self.pdf_path = None
         self.extracted_text = ""
         self.summary = ""
+        self.stats = None
         
         self.setup_ui()
         
@@ -140,8 +142,8 @@ class PDFSummarizerApp:
                 progress_callback=lambda p, m: self.update_progress(p * 0.3, m)
             )
             
-            stats = processor.get_text_stats()
-            self.update_progress(30, f"Extracted {stats['pages']} pages, {stats['words']} words")
+            self.stats = processor.get_text_stats()
+            self.update_progress(30, f"Extracted {self.stats['pages']} pages, {self.stats['words']} words")
             
             api_key = self.api_key_entry.get().strip() if self.mode_var.get() == "online" else None
             summarizer = Summarizer(mode=self.mode_var.get(), api_key=api_key)
@@ -155,7 +157,7 @@ class PDFSummarizerApp:
             self.output_text.insert(1.0, f"=== SUMMARY ===\n")
             self.output_text.insert(tk.END, f"Mode: {self.mode_var.get().upper()}\n")
             self.output_text.insert(tk.END, f"Detail Level: {self.detail_var.get().upper()}\n")
-            self.output_text.insert(tk.END, f"Original: {stats['words']} words, {stats['pages']} pages\n")
+            self.output_text.insert(tk.END, f"Original: {self.stats['words']} words, {self.stats['pages']} pages\n")
             self.output_text.insert(tk.END, f"Summary: {len(self.summary.split())} words\n")
             self.output_text.insert(tk.END, f"\n{'-'*60}\n\n")
             self.output_text.insert(tk.END, self.summary)
@@ -177,14 +179,31 @@ class PDFSummarizerApp:
         filename = filedialog.asksaveasfilename(
             title="Export Summary",
             defaultextension=".txt",
-            filetypes=[("Text files", "*.txt"), ("All files", "*.*")],
+            filetypes=[
+                ("PDF files", "*.pdf"),
+                ("Text files", "*.txt"),
+                ("All files", "*.*")
+            ],
             initialfile=f"summary_{datetime.now().strftime('%Y%m%d_%H%M%S')}.txt"
         )
         
         if filename:
             try:
-                with open(filename, 'w', encoding='utf-8') as f:
-                    f.write(self.output_text.get(1.0, tk.END))
+                file_ext = os.path.splitext(filename)[1].lower()
+                
+                if file_ext == '.pdf':
+                    metadata = {
+                        'AI Mode': self.mode_var.get().upper(),
+                        'Detail Level': self.detail_var.get().upper(),
+                        'Original Document': f"{self.stats['words']} words, {self.stats['pages']} pages",
+                        'Summary Length': f"{len(self.summary.split())} words",
+                        'Reduction': f"{100 - (len(self.summary.split())/self.stats['words']*100):.1f}%"
+                    }
+                    SummaryExporter.export_to_pdf(self.summary, filename, metadata)
+                else:
+                    content = self.output_text.get(1.0, tk.END)
+                    SummaryExporter.export_to_txt(content, filename)
+                
                 messagebox.showinfo("Success", f"Summary exported to {os.path.basename(filename)}")
             except Exception as e:
                 messagebox.showerror("Error", f"Export failed: {str(e)}")

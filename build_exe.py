@@ -5,22 +5,31 @@ import sys
 print("Building PDF Summarizer EXE...")
 print("This may take several minutes...")
 
-PyInstaller.__main__.run([
+build_args = [
     'main.py',
     '--name=PDF_Summarizer',
     '--onefile',
     '--windowed',
-    '--add-data=.pythonlibs/lib/python3.11/site-packages/nltk_data:nltk_data',
     '--hidden-import=nltk',
+    '--hidden-import=nltk.tokenize',
+    '--hidden-import=nltk.data',
     '--hidden-import=sumy',
+    '--hidden-import=sumy.parsers.plaintext',
+    '--hidden-import=sumy.nlp.tokenizers',
+    '--hidden-import=sumy.summarizers.lsa',
+    '--hidden-import=sumy.nlp.stemmers',
     '--hidden-import=pypdf',
     '--hidden-import=openai',
+    '--hidden-import=reportlab',
     '--hidden-import=tkinter',
     '--collect-data=nltk',
     '--collect-data=sumy',
+    '--collect-data=reportlab',
     '--noconfirm',
     '--clean',
-])
+]
+
+PyInstaller.__main__.run(build_args)
 
 print("\n" + "="*60)
 print("Build complete!")
